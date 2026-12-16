@@ -819,34 +819,67 @@ namespace ToolCore.Comp
         internal void OnDrillComplete(WorkData data)
         {
             var session = ToolSession.Instance;
-            var drillData = (DrillData)data;
-            var storageDatas = drillData.StorageDatas;
-            if (drillData?.Voxel?.Storage == null)
+            var drillData = data as DrillData;
+            try
             {
-                Logs.WriteLine($"Null reference in OnDrillComplete - DrillData null: {drillData == null} - Voxel null: {drillData?.Voxel == null}");
+                if (drillData?.Voxel?.Storage == null)
+                {
+                    Logs.WriteLine($"Null reference in OnDrillComplete - DrillData null: {drillData == null} - Voxel null: {drillData?.Voxel == null}");
+                }
+                else
+                {
+                    var storageDatas = drillData.StorageDatas;
+                    for (int i = storageDatas.Count - 1; i >= 0; i--)
+                    {
+                        var info = storageDatas[i];
+                        if (!info.Dirty)
+                            continue;
+
+                        drillData.Voxel.Storage.NotifyRangeChanged(ref info.Min, ref info.Max, MyStorageDataTypeFlags.ContentAndMaterial);
+                    }
+                }
             }
-            for (int i = storageDatas.Count - 1; i >= 0; i--)
+            catch (Exception ex)
             {
-                var info = storageDatas[i];
-                if (!info.Dirty)
-                    continue;
-
-                drillData?.Voxel?.Storage?.NotifyRangeChanged(ref info.Min, ref info.Max, MyStorageDataTypeFlags.ContentAndMaterial);
+                Logs.LogException(ex);
             }
-
-            drillData.Clean();
-            session.DrillDataPool.Push(drillData);
-
-            ActiveThreads--;
-            if (ActiveThreads > 0) return;
-
-            var isHitting = Functional && Powered && Enabled && Working && (_activated || GunBase.Shooting);
-            if (isHitting != WasHitting)
+            finally
             {
-                UpdateAvState(Trigger.Hit, isHitting);
-                WasHitting = isHitting;
+                try
+                {
+                    if (drillData != null)
+                    {
+                        drillData.Clean();
+                        session.DrillDataPool.Push(drillData);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logs.LogException(ex);
+                }
+
+                ActiveThreads--;
+                if (ActiveThreads <= 0)
+                {
+                    try
+                    {
+                        var isHitting = Functional && Powered && Enabled && Working && (_activated || GunBase.Shooting);
+                        if (isHitting != WasHitting)
+                        {
+                            UpdateAvState(Trigger.Hit, isHitting);
+                            WasHitting = isHitting;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Logs.LogException(ex);
+                    }
+                    finally
+                    {
+                        Working = false;
+                    }
+                }
             }
-            Working = false;
         }
 
         internal void ManageBlockInventory()

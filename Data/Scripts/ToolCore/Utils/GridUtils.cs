@@ -38,6 +38,7 @@ namespace ToolCore
     {
         internal static void GetBlocksInVolume(this ToolComp comp)
         {
+            comp.CallbackComplete = false;
             try
             {
                 var modeData = comp.ModeMap[comp.Mode];
@@ -125,8 +126,6 @@ namespace ToolCore
             {
                 Logs.LogException(ex);
             }
-
-            comp.CallbackComplete = false;
         }
 
         private static void GetBlocksInSphere(this ToolComp comp, GridData data, MyCubeGrid grid,
@@ -504,12 +503,21 @@ namespace ToolCore
             {
                 Logs.LogException(ex);
             }
-
-            session.TempBlocks.Clear();
-            comp.FailedPulls.Clear();
-            comp.HitBlockLayers.Clear();
-            comp.MaxLayer = 0;
-            comp.CallbackComplete = true;
+            finally
+            {
+                try
+                {
+                    session.TempBlocks.Clear();
+                    comp.FailedPulls.Clear();
+                    comp.HitBlockLayers.Clear();
+                    comp.MaxLayer = 0;
+                }
+                catch (Exception ex)
+                {
+                    Logs.LogException(ex);
+                }
+                comp.CallbackComplete = true;
+            }
         }
 
         internal static void GrindBlocks(this ToolComp comp)
@@ -1133,6 +1141,7 @@ namespace ToolCore
 
         internal static void GetBlockTargets(this ToolComp comp)
         {
+            comp.CallbackComplete = false;
             try
             {
                 var modeData = comp.ModeMap[comp.Mode];
@@ -1224,7 +1233,6 @@ namespace ToolCore
             {
                 Logs.LogException(ex);
             }
-            comp.CallbackComplete = false;
         }
 
         internal static void OnGetBlockTargetsComplete(this ToolComp comp)
@@ -1257,11 +1265,20 @@ namespace ToolCore
             {
                 Logs.LogException(ex);
             }
-
-            comp.MaxLayer = 0;
-            comp.GridData.Clean();
-            comp.HitBlockLayers.Clear();
-            comp.CallbackComplete = true;
+            finally
+            {
+                try
+                {
+                    comp.MaxLayer = 0;
+                    comp.GridData.Clean();
+                    comp.HitBlockLayers.Clear();
+                }
+                catch (Exception ex)
+                {
+                    Logs.LogException(ex);
+                }
+                comp.CallbackComplete = true;
+            }
         }
 
         #endregion
