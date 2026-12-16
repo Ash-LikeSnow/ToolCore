@@ -63,18 +63,25 @@ namespace ToolCore.Utils
         internal static void WriteLine(string text)
         {
             if (PAUSED) return;
-            if (LOGGED_LINES < 500)
+            try
             {
-                string line = $"{DateTime.Now:dd-MM-yy HH-mm-ss} - " + text;
-                lock (TextWriter)
+                if (LOGGED_LINES < 500)
                 {
-                    LOGGED_LINES++;
-                    TextWriter.WriteLine(line);
-                    TextWriter.Flush();
+                    string line = $"{DateTime.Now:dd-MM-yy HH-mm-ss} - " + text;
+                    lock (TextWriter)
+                    {
+                        LOGGED_LINES++;
+                        TextWriter.WriteLine(line);
+                        TextWriter.Flush();
+                    }
                 }
+                else
+                    Pause();
             }
-            else
-                Pause();
+            catch
+            {
+                PAUSED = true;
+            }
         }
         internal static void Pause()
         {
